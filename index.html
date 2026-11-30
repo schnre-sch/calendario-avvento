@@ -333,7 +333,7 @@ const INDOVINELLI = [
    ========================================================= */
 const CHIAVE = "calendario-avvento-v1";
 const parametri = new URLSearchParams(location.search);
-const MODO_PROVA = parametri.has("prova");   // ?prova = ignora le date
+const MODO_PROVA = parametri.has("prova");   // ?prova = ignora le date e apre tutte le caselle
 if (parametri.has("reset")) { try { localStorage.removeItem(CHIAVE); } catch (e) {} }
 
 let risolti = carica();
@@ -360,6 +360,7 @@ function oggi() { const d = new Date(); return new Date(d.getFullYear(), d.getMo
 function arrivato(n) { return !CONFIG.dataInizio || MODO_PROVA || oggi() >= dataDelGiorno(n); }
 function fatto(n) { return risolti.includes(n); }
 function apribile(n) {
+  if (MODO_PROVA) return true;   // in prova tutte le caselle sono aperte, anche la 25
   if (n === 25) return arrivato(25) && INDOVINELLI.every((_, i) => fatto(i + 1));
   return arrivato(n) && (n === 1 || fatto(n - 1));
 }
