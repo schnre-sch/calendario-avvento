@@ -117,7 +117,8 @@
     c.beginPath(); c.moveTo(-21, -11); c.lineTo(-30, -17 + Math.sin(fase * 1.5) * 3); c.stroke();
     // corpo lungo
     c.fillStyle = marrone;
-    c.beginPath(); c.roundRect(-23, -15, 42, 11, 5.5); c.fill();
+    c.fillRect(-17.5, -15, 31, 11);
+    c.beginPath(); c.arc(-17.5, -9.5, 5.5, 0, 6.28); c.arc(13.5, -9.5, 5.5, 0, 6.28); c.fill();
     // testa, muso, naso, occhio
     c.beginPath(); c.arc(21, -16, 7, 0, 6.28); c.fill();
     c.beginPath(); c.ellipse(28, -13, 6.5, 3.6, 0, 0, 6.28); c.fill();
