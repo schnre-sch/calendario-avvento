@@ -95,6 +95,55 @@
     return mano;
   }
 
+  /* ---------- I bassotti ---------- */
+  const BASSOTTI = [
+    { x: 60, v: 38, dir: 1, fase: 0, cappello: true },
+    { x: 260, v: 30, dir: -1, fase: 2, cappello: false }
+  ];
+  // Un bassotto visto di lato, che guarda nella direzione "dir" (1 = destra)
+  function bassotto(x, y, s, dir, fase, cappello) {
+    const c = cs;
+    c.save();
+    c.translate(x, y); c.scale(dir * s, s);
+    const marrone = "#8b4a2b", scuro = "#5e2f17";
+    // zampette (si muovono a coppie)
+    c.strokeStyle = scuro; c.lineWidth = 3.5; c.lineCap = "round";
+    [[-17, 1], [-11, -1], [9, 1], [15, -1]].forEach(([lx, verso]) => {
+      const passo = Math.sin(fase) * 2.5 * verso;
+      c.beginPath(); c.moveTo(lx, -5); c.lineTo(lx + passo, 0); c.stroke();
+    });
+    // coda che scodinzola
+    c.strokeStyle = marrone; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(-21, -11); c.lineTo(-30, -17 + Math.sin(fase * 1.5) * 3); c.stroke();
+    // corpo lungo
+    c.fillStyle = marrone;
+    c.beginPath(); c.roundRect(-23, -15, 42, 11, 5.5); c.fill();
+    // testa, muso, naso, occhio
+    c.beginPath(); c.arc(21, -16, 7, 0, 6.28); c.fill();
+    c.beginPath(); c.ellipse(28, -13, 6.5, 3.6, 0, 0, 6.28); c.fill();
+    c.fillStyle = "#111";
+    c.beginPath(); c.arc(34, -13.5, 1.7, 0, 6.28); c.fill();
+    c.beginPath(); c.arc(23, -18, 1.2, 0, 6.28); c.fill();
+    // orecchio
+    c.fillStyle = scuro;
+    c.beginPath(); c.ellipse(18, -12.5, 3, 6.5, .25, 0, 6.28); c.fill();
+    if (cappello) {
+      // cappello di Babbo Natale
+      c.fillStyle = "#e84a5f";
+      c.beginPath(); c.moveTo(15, -21); c.lineTo(27, -21); c.lineTo(17, -33); c.fill();
+      c.fillStyle = "#fff";
+      c.fillRect(14, -22.5, 14, 3);
+      c.beginPath(); c.arc(17, -33, 2.2, 0, 6.28); c.fill();
+    } else {
+      // collare rosso con medaglietta
+      c.strokeStyle = "#e84a5f"; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(15, -21); c.lineTo(16, -10); c.stroke();
+      c.fillStyle = "#f5c542";
+      c.beginPath(); c.arc(16.5, -8.5, 1.8, 0, 6.28); c.fill();
+    }
+    c.restore();
+  }
+
   function disegnaScena(dt) {
     if (!W) return;
     cs.clearRect(0, 0, W, H);
@@ -132,6 +181,15 @@
     for (let i = 0; i < 2; i++) {
       const dir = i === 0 ? 1 : -1;
       mani[i] = pupazzo(xs[i], terra + 2, s, dir, i === turno ? braccio : -.5, i !== turno ? tremolio : 0);
+    }
+
+    // i bassotti passeggiano avanti e indietro
+    for (const b of BASSOTTI) {
+      b.x += b.v * b.dir * dt;
+      if (b.x > W - 40) b.dir = -1;
+      if (b.x < 40) b.dir = 1;
+      b.fase += dt * 14;
+      bassotto(b.x, terra + 10, s * 1.15, b.dir, b.fase, b.cappello);
     }
 
     // palla di neve
