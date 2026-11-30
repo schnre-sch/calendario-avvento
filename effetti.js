@@ -166,14 +166,33 @@
   }
   requestAnimationFrame(giro);
 
-  /* ---------- Musichetta: Jingle Bells ---------- */
-  const FREQ = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00 };
-  const MELODIA = [
+  /* ---------- Musica: Jingle Bells completa (strofa e ritornello, due volte) ----------
+     Melodia del 1857, libera da diritti. Le note della melodia sono scritte
+     un'ottava sotto (poi suonano un'ottava sopra). Ogni battuta vale 4. */
+  function hz(n) {
+    const pos = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === "#" ? 1 : 0);
+    return 440 * Math.pow(2, (pos + (Number(n[n.length - 1]) + 1) * 12 - 69) / 12);
+  }
+  const STROFA = [
+    ["G3",1],["E4",1],["D4",1],["C4",1], ["G3",3],["G3",.5],["G3",.5], ["G3",1],["E4",1],["D4",1],["C4",1], ["A3",4],
+    ["A3",1],["F4",1],["E4",1],["D4",1], ["B3",4], ["G4",1],["G4",1],["F4",1],["D4",1], ["E4",4],
+    ["G3",1],["E4",1],["D4",1],["C4",1], ["G3",4], ["G3",1],["E4",1],["D4",1],["C4",1], ["A3",3],["A3",1],
+    ["A3",1],["F4",1],["E4",1],["D4",1], ["G4",1],["G4",1],["G4",1],["G4",1], ["A4",1],["G4",1],["F4",1],["D4",1], ["C4",4]
+  ];
+  const RITORNELLO = [
     ["E4",1],["E4",1],["E4",2], ["E4",1],["E4",1],["E4",2], ["E4",1],["G4",1],["C4",1.5],["D4",.5], ["E4",4],
     ["F4",1],["F4",1],["F4",1.5],["F4",.5], ["F4",1],["E4",1],["E4",1],["E4",.5],["E4",.5], ["E4",1],["D4",1],["D4",1],["E4",1], ["D4",2],["G4",2],
     ["E4",1],["E4",1],["E4",2], ["E4",1],["E4",1],["E4",2], ["E4",1],["G4",1],["C4",1.5],["D4",.5], ["E4",4],
     ["F4",1],["F4",1],["F4",1],["F4",1], ["F4",1],["E4",1],["E4",1],["E4",.5],["E4",.5], ["G4",1],["G4",1],["F4",1],["D4",1], ["C4",4]
   ];
+  // Accompagnamento: un accordo per battuta
+  const ACCORDI = { C: ["E3","G3","C4"], F: ["F3","A3","C4"], G: ["G3","B3","D4"], G7: ["G3","B3","F4"], D7: ["F#3","A3","C4"] };
+  const BASSO = { C: ["C2","G2"], F: ["F2","C3"], G: ["G2","D3"], G7: ["G2","D3"], D7: ["D2","A2"] };
+  const BRANO = [
+    [STROFA, ["C","C","C","F","F","G","G7","C","C","C","C","F","F","G","G7","C"]],
+    [RITORNELLO, ["C","C","C","C","F","C","D7","G7","C","C","C","C","F","C","G7","C"]]
+  ];
+  const ORDINE = [0, 1, 0, 1];   // strofa, ritornello, strofa, ritornello
   const BATTITO = .34;   // secondi per ogni nota da 1
   const CHIAVE_MUSICA = "calendario-musica";
   const btn = document.getElementById("musica");
@@ -181,23 +200,63 @@
   let voluta = true;
   try { voluta = localStorage.getItem(CHIAVE_MUSICA) !== "no"; } catch (e) {}
 
-  function nota(freq, quando, durata) {
-    [[2, "triangle", .22], [4, "sine", .05]].forEach(([mult, tipo, forza]) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = tipo; o.frequency.value = freq * mult;
-      g.gain.setValueAtTime(0, quando);
-      g.gain.linearRampToValueAtTime(forza, quando + .01);
-      g.gain.exponentialRampToValueAtTime(.001, quando + Math.min(durata * .95, .7));
-      o.connect(g); g.connect(volume);
-      o.start(quando); o.stop(quando + durata);
-      suoni.push(o);
-    });
+  function suono(freq, quando, durata, tipo, forza, rilascio) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = tipo; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, quando);
+    g.gain.linearRampToValueAtTime(forza, quando + .01);
+    g.gain.exponentialRampToValueAtTime(.001, quando + rilascio);
+    o.connect(g); g.connect(volume);
+    o.start(quando); o.stop(quando + Math.max(durata, rilascio) + .05);
+    suoni.push(o);
   }
+  // Campanellini della slitta: un fruscio acuto e cortissimo
+  let rumore = null;
+  function campanelli(quando, forza) {
+    if (!rumore) {
+      rumore = audio.createBuffer(1, Math.floor(audio.sampleRate * .2), audio.sampleRate);
+      const d = rumore.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = rumore; f.type = "highpass"; f.frequency.value = 7000;
+    g.gain.setValueAtTime(forza, quando);
+    g.gain.exponentialRampToValueAtTime(.001, quando + .12);
+    s.connect(f); f.connect(g); g.connect(volume);
+    s.start(quando); s.stop(quando + .15);
+    suoni.push(s);
+  }
+  // Suona una parte (strofa o ritornello) a partire dal momento t; restituisce quando finisce
+  function suonaParte(quale, t) {
+    const [melodia, accordi] = BRANO[quale];
+    let x = t;
+    for (const [n, d] of melodia) {
+      const f = hz(n) * 2, dur = d * BATTITO;
+      suono(f, x, dur, "triangle", .2, Math.min(dur * .95, .7));
+      suono(f * 2, x, dur, "sine", .04, Math.min(dur * .6, .4));
+      x += dur;
+    }
+    accordi.forEach((nome, m) => {
+      const b = t + m * 4 * BATTITO;
+      const [radice, quinta] = BASSO[nome];
+      [[radice, 0], [quinta, 2]].forEach(([nb, tempo]) => {
+        suono(hz(nb), b + tempo * BATTITO, BATTITO * 1.6, "triangle", .14, BATTITO * 1.6);
+        suono(hz(nb) * 2, b + tempo * BATTITO, BATTITO, "sine", .05, BATTITO);
+      });
+      [1, 3].forEach(tempo => ACCORDI[nome].forEach(nn =>
+        suono(hz(nn), b + tempo * BATTITO, BATTITO * .6, "sine", .045, BATTITO * .6)));
+      for (let k = 0; k < 4; k++) campanelli(b + k * BATTITO, k % 2 ? .05 : .025);
+    });
+    return x;
+  }
+  let parte = 0, inizioParte = 0;
   function giroMusica() {
-    let t = audio.currentTime + .1;
+    if (inizioParte < audio.currentTime) inizioParte = audio.currentTime + .1;
     suoni = [];
-    for (const [n, d] of MELODIA) { nota(FREQ[n], t, d * BATTITO); t += d * BATTITO; }
-    prossimoGiro = setTimeout(giroMusica, (t - audio.currentTime + 2) * 1000);
+    const fine = suonaParte(ORDINE[parte], inizioParte);
+    parte = (parte + 1) % ORDINE.length;
+    inizioParte = fine + (parte === 0 ? 3 : 0);   // pausa di 3 secondi prima di ricominciare
+    prossimoGiro = setTimeout(giroMusica, Math.max(0, (inizioParte - audio.currentTime - .5) * 1000));
   }
   function avvia() {
     if (suona) return;
@@ -209,6 +268,7 @@
     }
     audio.resume();
     suona = true;
+    parte = 0; inizioParte = 0;   // riparte sempre dall'inizio della canzone
     giroMusica();
   }
   function ferma() {
