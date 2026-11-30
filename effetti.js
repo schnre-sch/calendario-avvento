@@ -359,12 +359,25 @@
   TOCCHI.forEach(t => addEventListener(t, primoTocco));
 
   btn.addEventListener("click", () => {
+    // se la musica doveva suonare ma il telefono l'aveva bloccata, il tocco la fa partire (non la spegne)
+    if (voluta && (!suona || !audio || audio.state !== "running")) { avvia(); return; }
     voluta = !voluta;
     try { localStorage.setItem(CHIAVE_MUSICA, voluta ? "si" : "no"); } catch (e) {}
     TOCCHI.forEach(t => removeEventListener(t, primoTocco));
     if (voluta) avvia(); else ferma();
     aggiornaPulsante();
   });
+
+  // Schermata d'ingresso: il tocco su "Entra" è un tocco "vero", quindi il telefono fa partire la musica
+  const ingresso = document.getElementById("ingresso");
+  const entra = document.getElementById("entra");
+  if (ingresso && entra) {
+    entra.addEventListener("click", () => {
+      if (voluta) avvia();
+      ingresso.classList.add("via");
+      setTimeout(() => { ingresso.hidden = true; }, 700);
+    });
+  }
 
   // Quando l'app va in secondo piano la musica si ferma, e riparte al ritorno
   document.addEventListener("visibilitychange", () => {
