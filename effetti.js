@@ -318,12 +318,18 @@
     prossimoGiro = setTimeout(giroMusica, Math.max(0, (inizioParte - audio.currentTime - .5) * 1000));
   }
   function avvia() {
-    if (suona) return;
+    if (suona) { if (audio.state !== "running") audio.resume(); return; }
     if (!audio) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
+      // iPhone: la musica si sente anche con il telefono in silenzioso
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
       audio = new AC();
       volume = audio.createGain(); volume.gain.value = .5; volume.connect(audio.destination);
+      // un suono muto e cortissimo "sblocca" l'audio sui telefoni
+      const muto = audio.createBufferSource();
+      muto.buffer = audio.createBuffer(1, 1, 22050);
+      muto.connect(audio.destination); muto.start(0);
     }
     audio.resume();
     suona = true;
@@ -342,18 +348,20 @@
   }
   aggiornaPulsante();
 
-  // Il telefono permette la musica solo dopo il primo tocco
+  // Il telefono permette la musica solo dopo un tocco "vero" (quando il dito si alza)
+  const TOCCHI = ["touchend", "click"];
   function primoTocco(e) {
-    if (e.target === btn) return;
-    removeEventListener("pointerdown", primoTocco);
-    if (voluta) avvia();
+    if (e.target === btn || !voluta) return;
+    avvia();
+    // se il telefono non ha ancora dato il permesso, riprova al prossimo tocco
+    if (audio && audio.state === "running") TOCCHI.forEach(t => removeEventListener(t, primoTocco));
   }
-  addEventListener("pointerdown", primoTocco);
+  TOCCHI.forEach(t => addEventListener(t, primoTocco));
 
   btn.addEventListener("click", () => {
     voluta = !voluta;
     try { localStorage.setItem(CHIAVE_MUSICA, voluta ? "si" : "no"); } catch (e) {}
-    removeEventListener("pointerdown", primoTocco);
+    TOCCHI.forEach(t => removeEventListener(t, primoTocco));
     if (voluta) avvia(); else ferma();
     aggiornaPulsante();
   });
