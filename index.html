@@ -136,10 +136,18 @@ input:focus{border-color:var(--oro)}
 .lettera-finale{font-size:18px;line-height:1.55;max-width:520px;margin:0 auto;white-space:pre-line}
 .firma{color:var(--oro);font-weight:700;margin-top:10px}
 #coriandoli{position:fixed;inset:0;pointer-events:none;z-index:25}
+
+/* Effetti di Natale */
+#neve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#pupazzi{display:block;width:100%;height:180px;margin-top:10px}
+#musica{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:8;width:42px;height:42px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);background:rgba(11,18,48,.65);font-size:20px;cursor:pointer;line-height:1;padding:0}
 </style>
 </head>
 <body>
 <div id="stelle"></div>
+<canvas id="neve" aria-hidden="true"></canvas>
+<button id="musica" type="button" aria-label="Spegni la musica">🎵</button>
 <canvas id="coriandoli"></canvas>
 
 <main>
@@ -157,6 +165,8 @@ input:focus{border-color:var(--oro)}
   </div>
 
   <div class="griglia" id="griglia"></div>
+
+  <canvas id="pupazzi" aria-hidden="true"></canvas>
 
   <p class="piede">Fatto con tutto il mio amore ❤️</p>
 </main>
@@ -596,5 +606,6 @@ document.getElementById("per").textContent = "Con amore ❤️";
 disegnaTutto();
 caricaPuzzle("puzzle.png").then(px => { PIXEL = px; disegnaTutto(); }).catch(() => {});
 </script>
+<script src="effetti.js"></script>
 </body>
 </html>
